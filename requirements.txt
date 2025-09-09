@@ -1,0 +1,7 @@
+# Minimal requirements for the test application
+# Adding some packages to increase layer complexity
+requests==2.31.0
+flask==2.3.3
+numpy==1.24.3
+pandas==2.0.3
+pillow==10.0.0

@@ -1,0 +1,114 @@
+kind: pipeline
+type: docker
+name: large-image-dlc-test
+
+steps:
+  - name: build-and-push-large-image
+    image: plugins/docker
+    settings:
+      registry: 134185523792.dkr.ecr.us-west-2.amazonaws.com
+      repo: 134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-large-image
+      tags:
+        - latest
+        - ${DRONE_COMMIT_SHA:0:8}
+      dockerfile: Dockerfile
+      context: .
+      # Cache configuration that will trigger the timeout issue
+      cache_from:
+        - type=registry,ref=134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-cache:buildcache
+      cache_to:
+        - type=registry,ref=134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-cache:buildcache,mode=max
+      # Default timeout settings (will likely timeout with 10GB image)
+      buildkit_tls_handshake_timeout: "10s"
+      buildkit_response_header_timeout: "30s"
+    environment:
+      DOCKER_BUILDKIT: 1
+    when:
+      event:
+        - push
+        - pull_request
+
+---
+kind: pipeline
+type: docker
+name: large-image-dlc-test-with-increased-timeouts
+
+steps:
+  - name: build-and-push-large-image-longer-timeout
+    image: plugins/docker
+    settings:
+      registry: 134185523792.dkr.ecr.us-west-2.amazonaws.com
+      repo: 134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-large-image
+      tags:
+        - latest-timeout-fix
+        - ${DRONE_COMMIT_SHA:0:8}-timeout-fix
+      dockerfile: Dockerfile
+      context: .
+      # Same cache configuration
+      cache_from:
+        - type=registry,ref=134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-cache:buildcache
+      cache_to:
+        - type=registry,ref=134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-cache:buildcache,mode=max
+      # Increased timeout settings
+      buildkit_tls_handshake_timeout: "60s"
+      buildkit_response_header_timeout: "600s"  # 10 minutes
+    environment:
+      DOCKER_BUILDKIT: 1
+    when:
+      event:
+        - push
+        - pull_request
+
+---
+kind: pipeline
+type: docker
+name: large-image-dlc-test-inline-cache
+
+steps:
+  - name: build-and-push-large-image-inline-cache
+    image: plugins/docker
+    settings:
+      registry: 134185523792.dkr.ecr.us-west-2.amazonaws.com
+      repo: 134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-large-image
+      tags:
+        - latest-inline
+        - ${DRONE_COMMIT_SHA:0:8}-inline
+      dockerfile: Dockerfile
+      context: .
+      # Use inline cache instead of registry cache export
+      cache_from:
+        - type=registry,ref=134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-large-image:latest-inline
+      cache_to:
+        - type=inline
+    environment:
+      DOCKER_BUILDKIT: 1
+    when:
+      event:
+        - push
+        - pull_request
+
+---
+kind: pipeline
+type: docker
+name: large-image-no-cache-export
+
+steps:
+  - name: build-and-push-large-image-no-export
+    image: plugins/docker
+    settings:
+      registry: 134185523792.dkr.ecr.us-west-2.amazonaws.com
+      repo: 134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-large-image
+      tags:
+        - latest-no-export
+        - ${DRONE_COMMIT_SHA:0:8}-no-export
+      dockerfile: Dockerfile
+      context: .
+      # Only cache_from, no cache_to (no export)
+      cache_from:
+        - type=registry,ref=134185523792.dkr.ecr.us-west-2.amazonaws.com/dlc-test-cache:buildcache
+    environment:
+      DOCKER_BUILDKIT: 1
+    when:
+      event:
+        - push
+        - pull_request
